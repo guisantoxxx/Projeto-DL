@@ -1,0 +1,34 @@
+\section{Dataset}
+
+Inicialmente, o projeto utilizou o \emph{Malaria Bounding Boxes Dataset}, disponibilizado pelo Dataset Ninja \cite{visualization-tools-for-malaria-bounding-boxes-dataset}. Esse conjunto de dados parecia, em um primeiro momento, a escolha mais adequada para o problema de detecção de células infectadas por Plasmodium vivax, pois apresentava anotações de \emph{bounding boxes} e uma estrutura compatível com métodos modernos de detecção.
+
+Contudo, após as primeiras iterações de desenvolvimento, tornou-se evidente que a qualidade das anotações era inconsistente e, em alguns casos, ambígua, prejudicando a confiabilidade do processo de treinamento. Além disso, observou-se um desbalanceamento extremo entre células saudáveis e células infectadas, com uma quantidade muito reduzida destas últimas. Esse desbalanceamento limitou o desempenho das abordagens preliminares e impossibilitou avanços significativos utilizando esse dataset.
+
+Diante dessas limitações, iniciou-se uma busca por novas fontes de dados. Diversos repositórios foram avaliados, porém poucos apresentavam a combinação desejada de confiabilidade, estruturação adequada e anotações de qualidade. Após extensa investigação, foi identificado o \emph{Harvard Malaria Dataset} \cite{harvard_malaria_dataset}, cujo formato, qualidade das anotações e compatibilidade com pipelines baseados em YOLO tornaram-se fatores determinantes para sua adoção como base primária de treinamento. Embora apenas cerca de 500 imagens estivessem intactas, devido à corrupção de grande parte do material original, a estratégia de \emph{fine-tuning} mitigou a limitação de escala, permitindo o desenvolvimento de um modelo funcional e bem ajustado mesmo com um volume reduzido de dados.
+
+Como o objetivo central do trabalho envolve avaliar a capacidade de generalização do método escolhido para a tarefa de detecção de malária, tornou-se necessário testar o modelo em um conjunto de dados independente. Para isso, foi incorporado o dataset \emph{Malaria Thick Blood Smears} \cite{qsqw-a673-18}, uma base amplamente utilizada em estudos anteriores \cite{ref14,ref33,ref35,ref41,ref43,ref12}. No entanto, esse conjunto apresenta formato distinto do utilizado pelo YOLO, exigindo a aplicação de transformações específicas para garantir compatibilidade, incluindo normalização das coordenadas das \emph{bounding boxes}, mapeamento das classes para os rótulos utilizados no treinamento e ajustes de orientação das imagens quando necessário.
+
+A inclusão desse segundo dataset permitiu avaliar não apenas o desempenho absoluto do modelo, mas também sua robustez ao lidar com um domínio diferente daquele usado no treinamento, fornecendo evidências concretas sobre a capacidade de generalização da abordagem selecionada.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.60\linewidth]{images/random_sample_havard_dataset}
+    \caption{Amostra do dataset de Harvard, destacando a melhor qualidade das \textit{bounding boxes}, mais precisas e claras na delimitação das células.}
+    \label{fig:harvard_sample}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.80\linewidth]{images/distribuicao_de_classes.png}
+    \caption{Embora o conjunto seja fortemente desbalanceado, a maior representatividade de células infectadas é benéfica, especialmente considerando seu tamanho significativamente menor em comparação às células brancas (WBC).}
+    \label{fig:harvard_sample}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.80\linewidth]{images/generalization-sample.png}
+    \caption{Amostra de uma imagem pertencente ao conjunto utilizado para avaliar a capacidade de generalização do modelo. É possível observar diferenças visuais significativas em relação às imagens do conjunto de treinamento, tanto na distribuição das células quanto nas características morfológicas e no padrão óptico da lâmina.}
+    \label{fig:harvard_sample}
+\end{figure}
+
+

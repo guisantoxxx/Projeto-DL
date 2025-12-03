@@ -1,0 +1,21 @@
+\section{Introdução}
+\label{sec:intro}
+
+A malária é uma doença infecciosa milenar causada por protozoários do gênero Plasmodium e transmitida pela picada de mosquitos Anopheles. Registros históricos mostram que ela acompanha a humanidade há séculos, e avanços relevantes ocorreram no final do século XIX, quando Charles Laveran identificou o parasita pela primeira vez no sangue humano. Apesar do progresso científico, a malária permanece um problema crítico de saúde pública, especialmente em regiões tropicais, contribuindo para altos índices de morbidade e mortalidade.
+
+O diagnóstico tradicional depende da análise microscópica de lâminas de sangue coradas com Giemsa, um processo eficaz, porém demorado e que exige alta especialização. Em regiões de poucos recursos, a escassez de microscopistas treinados e a variabilidade na interpretação das lâminas dificultam diagnósticos rápidos e consistentes. Além disso, diferenças morfológicas entre células infectadas e não infectadas, somadas às diversas espécies de Plasmodium, tornam a identificação manual desafiadora. A Figura~\ref{fig:paciente_infectado} mostra um exemplo típico, no qual células parasitadas apresentam dimensões menores e características visuais que podem levar à ambiguidade durante a detecção, um obstáculo tanto para especialistas humanos quanto para sistemas automatizados.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.60\linewidth]{images/exemplo_contaminacao.png}
+\caption{Amostra sanguínea de paciente infectado pelo protozoário causador da malária.}
+\label{fig:paciente_infectado}
+\end{figure}
+
+Esses desafios impulsionaram o desenvolvimento de tecnologias automáticas de apoio ao diagnóstico. Nos últimos anos, o aprendizado profundo, especialmente modelos de detecção, tornou-se uma ferramenta promissora para localizar células infectadas de forma rápida e padronizada. Embora diversas abordagens baseadas em CNNs tenham mostrado bons resultados na classificação e detecção de parasitas, muitas soluções dependem de treinamentos from scratch ou de arquiteturas pesadas, tornando a implementação prática dificultosa.
+
+Neste projeto, optamos por uma estratégia mais eficiente e alinhada ao estado da arte: utilizar modelos da família YOLO, conhecidos por oferecerem um excelente equilíbrio entre velocidade e precisão, especialmente em aplicações biomédicas e em cenários com restrições computacionais. O YOLO tem sido amplamente adotado em tarefas de detecção médica, como identificação de células sanguíneas, lesões dermatológicas e anomalias radiológicas, devido à sua capacidade de realizar detecção em tempo real e capturar padrões espaciais relevantes mesmo em imagens de alta complexidade. Além disso, sua arquitetura modular facilita ajustes específicos, tornando-o particularmente adequado para aplicações especializadas como a detecção de parasitas da malária.
+
+Combinamos essa escolha arquitetural com uma abordagem de fine-tuning, partindo de modelos YOLO pré-treinados em grandes conjuntos de dados visuais e adaptando-os ao domínio microscópico. Essa técnica permite aproveitar representações já aprendidas, contornos, texturas, diferenças de cor e forma, reduzindo o custo computacional e acelerando a convergência, ao mesmo tempo em que especializa o modelo para padrões morfológicos característicos do Plasmodium. Ao empregar fine-tuning sobre um dataset curado e amplamente utilizado em pesquisas, buscamos avaliar a capacidade desses modelos em detectar parasitas com precisão, analisando métricas como precisão, recall, F1-score e mAP, além de uma inspeção qualitativa das predições.
+
+Ao integrar o poder representacional do YOLO com a eficiência do aprendizado por transferência, este estudo busca explorar os limites e potencialidades dessa abordagem para a detecção automatizada da malária, contribuindo para o desenvolvimento de ferramentas diagnósticas mais acessíveis, rápidas e confiáveis.

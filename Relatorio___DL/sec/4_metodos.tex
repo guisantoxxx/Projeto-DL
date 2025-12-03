@@ -1,0 +1,43 @@
+\section{Métodos}
+
+Para abordar o desafio da detecção automatizada de parasitas da malária em imagens microscópicas, adotamos uma metodologia sistemática que combina eficiência computacional com precisão diagnóstica. Esta seção descreve as etapas metodológicas empregadas, justificando as escolhas arquiteturais e técnicas aplicadas ao longo do desenvolvimento do sistema.
+
+\subsection{Análise de Abordagens Alternativas}  
+Antes de definir a estratégia final, realizamos uma análise crítica de diferentes abordagens possíveis para o problema. Três caminhos principais foram considerados: (i) desenvolvimento de arquiteturas completamente novas, (ii) treinamento from scratch de modelos já consolidados, e (iii) fine-tuning de modelos pré-treinados.
+
+O desenvolvimento de arquiteturas originais, embora potencialmente capaz de gerar soluções altamente especializadas para o domínio microscópico da malária, apresentava limitações práticas significativas. Essa abordagem demandaria um estudo aprofundado sobre design de redes neurais, envolvendo experimentação extensiva com diferentes configurações de camadas, funções de ativação, mecanismos de atenção e estratégias de regularização. Além disso, seria necessário um processo iterativo de validação e refinamento arquitetural, o que extrapolaria consideravelmente o escopo temporal e os recursos disponíveis para este projeto. A complexidade inerente ao design de novas arquiteturas também aumentaria o risco de overfitting ou de convergência inadequada, especialmente considerando o tamanho limitado de datasets médicos especializados.
+
+O treinamento from scratch de arquiteturas consolidadas, como YOLO, Faster R-CNN ou RetinaNet, constituía uma alternativa intermediária. Embora essas arquiteturas sejam comprovadamente eficazes em tarefas de detecção de objetos, seu treinamento completo a partir de pesos aleatórios apresenta desafios substanciais. Primeiramente, o custo computacional seria elevado, exigindo centenas ou milhares de épocas de treinamento em GPUs de alto desempenho para alcançar convergência adequada. Em segundo lugar, modelos treinados from scratch geralmente requerem datasets muito maiores para aprender representações robustas desde os níveis mais básicos (bordas, texturas) até padrões complexos (formas celulares, características parasitárias). Considerando que datasets médicos especializados tendem a ser relativamente pequenos comparados aos grandes corpora de imagens naturais, essa abordagem apresentava alto risco de underfitting ou generalização inadequada.
+
+Diante dessas considerações, optamos pelo fine-tuning de modelos pré-treinados como a estratégia mais apropriada para este projeto. Essa escolha é suportada por estudos que demonstram a eficácia de redes pré-treinadas como extratoras de características em detecção/classificação de parasitas da malária a partir de lâminas sanguíneas \cite{peerj_malaria2018, bmc_yolov3v4_2021}, o que permite reduzir a necessidade de um dataset extremamente grande e agilizar o processo de treinamento.
+
+\subsection{Seleção do Modelo Base}  
+Após definir o fine-tuning como abordagem principal, procedemos à avaliação de diferentes famílias de modelos de detecção de objetos. Consideramos arquiteturas amplamente utilizadas na literatura, incluindo modelos da família R-CNN (Region-based Convolutional Neural Networks), SSD (Single Shot MultiBox Detector), EfficientDet e YOLO (You Only Look Once).
+
+A família YOLO emergiu como a escolha mais adequada por diversos motivos fundamentais. Primeiramente, detectores da família YOLO têm demonstrado desempenho de destaque em aplicações médicas, incluindo detecção de células infectadas por parasitas em lâminas sanguíneas, superando metodologias tradicionais ou outras arquiteturas em termos de precisão e velocidade \cite{bmc_yolov3v4_2021, parasitesandvectors_yolo_mod_2024}. Em segundo lugar, a arquitetura YOLO oferece um equilíbrio excepcional entre velocidade e precisão. Enquanto modelos baseados em propostas de regiões (como Faster R-CNN) realizam detecção em múltiplos estágios, o YOLO formula o problema como uma regressão direta de bounding boxes e probabilidades de classe em uma única passagem pela rede, o que acelera a inferência e simplifica o pipeline de treinamento, sendo especialmente relevante para aplicações em ambientes com recursos limitados.
+
+Além disso, a comunidade YOLO mantém um ecossistema robusto de ferramentas, bibliotecas e modelos pré-treinados, facilitando significativamente o processo de fine-tuning. A compatibilidade com formatos comuns de anotação e a modularidade da arquitetura (backbone, neck, head) permitem adaptações específicas ao domínio microscópico sem comprometer a estabilidade geral do modelo, como demonstrado em sucessos na detecção de parasitas com modelos YOLO modificados \cite{bmc_yolov3v4_2021}.
+
+Dentro da família YOLO, optamos especificamente pelo YOLOv8m (variante média) como modelo base para o fine-tuning. Esta escolha foi fundamentada nas restrições de hardware disponível: uma GPU NVIDIA GeForce RTX 3050 com 6 GB de memória VRAM. O YOLOv8m representa o ponto ótimo de compromisso entre capacidade representacional e custo computacional para essa configuração. Versões maiores poderiam exceder a memória disponível e demandar técnicas complexas de otimização, algo já observado quando se usa backbones grandes para detecção de pequenos objetos em imagens microscópicas. Por outro lado, versões muito leves poderiam não captar padrões morfológicos sutis presentes em parasitas microscópicos, comprometendo a sensibilidade da detecção.
+Essa configuração permitiu que o treinamento fosse conduzido com uso eficiente da GPU, adotando batch size apropriado e mantendo tempo de treinamento compatível com os recursos disponíveis. Assim, o uso de YOLOv8m torna viável uma solução equilibrada, adequada para implementação prática em cenários com limitação de recursos computacionais.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.95\linewidth]{images/yolov8-comparasion.png}
+    \caption{A Tabela apresenta as variantes da família YOLOv8 e suas capacidades. Observa-se que o YOLOv8m oferece desempenho significativamente superior aos modelos menores, aproximando-se das versões maiores, mas com menos da metade dos parâmetros das variantes large e extra-large. Isso o torna uma opção com excelente relação entre desempenho e custo computacional.}
+    \label{fig:harvard_sample}
+\end{figure}
+
+
+
+
+\subsection{Fine-tuning do Modelo Base}
+
+Após a seleção do YOLOv8m como arquitetura principal, definimos a estratégia de fine-tuning adotada para adaptar o modelo ao domínio microscópico da malária. O treinamento foi conduzido utilizando os pesos pré-treinados disponibilizados pela implementação oficial do Ultralytics, de modo a aproveitar as representações visuais gerais aprendidas a partir de grandes corpora de imagens naturais.
+
+Nesse processo, todos os parâmetros da rede foram atualizados durante o treinamento, incluindo tanto o backbone quanto a head de detecção. A decisão de permitir o ajuste completo do modelo foi tomada com o objetivo de maximizar a capacidade de especialização do YOLOv8m às características morfológicas específicas dos parasitas e células sanguíneas presentes nas lâminas microscópicas.
+
+A etapa de fine-tuning envolveu a adaptação de componentes essenciais da arquitetura, em particular a head de detecção, que foi configurada para refletir o número de classes e as particularidades do problema. Além disso, definimos um conjunto de hiperparâmetros fundamentais para guiar o processo de otimização, tais como taxa de aprendizado inicial, weight decay, momentum e demais parâmetros internos da função de perda, os quais influenciam diretamente a sensibilidade do modelo à detecção de estruturas microscópicas.
+
+Também estabelecemos técnicas de data augmentation adequadas ao domínio de imagens de microscopia, com o objetivo de aumentar a robustez do modelo frente às variações comuns nesse tipo de dado. Entre elas, destacam-se transformações de brilho e saturação, rotações suaves, pequenas translações e variações de escala, todas aplicadas de modo a preservar a integridade morfológica das células enquanto ampliam a diversidade do dataset.
+

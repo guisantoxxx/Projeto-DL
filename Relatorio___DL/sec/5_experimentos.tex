@@ -1,0 +1,132 @@
+\section{Experimentos}
+Para avaliar a eficácia da abordagem proposta, conduzimos dois experimentos principais que permitiram uma análise abrangente do desempenho do modelo YOLOv8m adaptado para detecção de parasitas da malária.
+
+O primeiro experimento consistiu no processo de fine-tuning e avaliação no dataset original, incluindo tanto a avaliação baseline do modelo com hiperparâmetros padrão quanto a otimização sistemática via Optuna. Este experimento forneceu insights sobre a capacidade do modelo de aprender padrões morfológicos específicos dos parasitas e identificou a configuração ótima de hiperparâmetros para maximizar o desempenho no domínio microscópico. As métricas obtidas no conjunto de validação permitiram quantificar a precisão, recall, F1-score e mAP alcançados após a adaptação do modelo ao dataset de treinamento.
+
+O segundo experimento focou na avaliação da capacidade de generalização do modelo através de testes em um dataset completamente independente, não utilizado durante nenhuma fase do desenvolvimento. Esta etapa foi crucial para verificar se o desempenho observado no dataset de treinamento se mantém quando o modelo é exposto a imagens microscópicas com características potencialmente distintas, como variações em protocolos de coloração, equipamentos de aquisição, condições de iluminação ou populações de pacientes diferentes. A avaliação em dados externos constitui o teste definitivo da robustez do sistema e de sua viabilidade como ferramenta diagnóstica em cenários clínicos reais e diversificados.
+
+A seguir, detalhamos os procedimentos, resultados e análises de cada um desses experimentos.
+
+\subsection{Fine-tuning}
+
+O primeiro experimento consistiu no processo de fine-tuning do modelo YOLOv8m utilizando o dataset de malária da Universidade de Harvard. Inicialmente, dividimos o dataset em dois conjuntos: treinamento (train) e validação (val), na proporção 80/20. Conforme discutido anteriormente, optamos por não criar um split de teste separado devido à escassez de dados disponíveis. A criação de um terceiro conjunto reduziria significativamente o número de amostras de treinamento, o que poderia comprometer a capacidade do modelo de aprender adequadamente os padrões morfológicos complexos necessários para a detecção precisa de parasitas da malária. Essa decisão priorizou maximizar o volume de dados para aprendizado, enquanto o conjunto de validação (20\%) permaneceu suficientemente representativo para monitorar o desempenho durante o treinamento.
+
+Como ponto de partida, avaliamos o modelo YOLOv8m "out-of-the-box", utilizando os hiperparâmetros padrão recomendados pela implementação oficial do Ultralytics, sem nenhuma otimização específica para nosso domínio. Este experimento baseline serviu como referência para quantificar os ganhos proporcionados pela otimização posterior. O modelo base apresentou as seguintes métricas no conjunto de validação:
+
+\begin{table}[h]
+\centering
+\begin{small}
+\begin{tabular}{lcccc}
+\hline
+\textbf{Class} & \textbf{Precision} & \textbf{Recall} & \textbf{mAP@0.5} & \textbf{mAP@0.5:0.95} \\
+\hline
+All & 0.806   &   0.813   &   0.842    &  0.523 \\
+Parasite & 0.736   &   0.717   &   0.753   &   0.402 \\
+WBC & 0.877   &   0.909  &    0.932   &   0.644 \\
+\hline
+\end{tabular}
+\end{small}
+\caption{Métricas de desempenho do modelo base no dataset de treinamento/validação.}
+\label{tab:results_small}
+\end{table}
+
+Esses resultados demonstraram que, mesmo sem ajustes hiperparamétricos, o modelo pré-treinado já era capaz de se adaptar razoavelmente à tarefa de detecção de parasitas, alcançando mais de 84\% de mean Average Precision no limiar de IoU de 0.5. No entanto, o desempenho em limiares mais rigorosos (mAP@0.5:0.95) indicava margem substancial para melhorias, particularmente na precisão das localizações das bounding boxes.
+
+Subsequentemente, executamos um processo sistemático de otimização de hiperparâmetros utilizando o framework Optuna, que está integrado nativamente à implementação do YOLOv8. Configuramos o Optuna para explorar o espaço de hiperparâmetros através de 30 trials, um número limitado mas necessário devido ao alto custo computacional e temporal de cada ciclo completo de treinamento. Cada trial envolvia o treinamento do modelo por múltiplas épocas até convergência, o que, dadas as restrições de hardware (GPU NVIDIA RTX 3050 com 6GB VRAM), tornava inviável a execução de centenas de tentativas dentro do prazo do projeto.
+
+Durante a otimização, o Optuna explorou variações em hiperparâmetros críticos, incluindo:
+
+\begin{itemize}[leftmargin=0.8cm]
+    \item Taxa de aprendizado inicial (\textit{learning rate})
+    \item \textit{Weight decay} para regularização
+    \item Parâmetros de \textit{data augmentation} (intensidade de rotação, \textit{mosaic}, \textit{mixup})
+    \item Ganhos de perda para localização (\textit{box loss gain})
+    \item Ganhos de perda para classificação (\textit{class loss gain})
+    \item Configurações do otimizador (momentum, parâmetros $\beta$)
+\end{itemize}
+
+
+Ao final do processo de otimização, o modelo otimizado apresentou as seguintes métricas no conjunto de validação:
+
+\begin{table}[h]
+\centering
+\begin{small}
+\begin{tabular}{lcccc}
+\hline
+\textbf{Class} & \textbf{Precision} & \textbf{Recall} & \textbf{mAP@0.5} & \textbf{mAP@0.5:0.95} \\
+\hline
+All & 0.887 & 0.817 & 0.883 & 0.642 \\
+Parasite & 0.855 & 0.739 & 0.837 & 0.589 \\
+WBC & 0.920 & 0.895 & 0.929 & 0.694 \\
+\hline
+\end{tabular}
+\end{small}
+\caption{Métricas de desempenho do modelo otimizado no dataset de treinamento/validação.}
+\label{tab:results_small}
+\end{table}
+
+
+Os resultados evidenciam melhorias substanciais em praticamente todas as métricas quando comparados ao modelo baseline. O mAP@0.5 aumentou de 84.24\% para 88.31\%, representando um ganho de aproximadamente 4 pontos percentuais. Ainda mais notável foi o aumento no mAP@0.5:0.95, que passou de 52.33\% para 64.15\%, uma melhoria de quase 12 pontos percentuais, indicando que o modelo otimizado não apenas detecta mais parasitas corretamente, mas também localiza-os com maior precisão espacial.
+
+A precisão (precision) teve um incremento significativo de 80.64\% para 88.72\%, sugerindo que o modelo otimizado comete substancialmente menos falsos positivos, o que é crucial em aplicações diagnósticas para evitar alarmes desnecessários. O recall manteve-se relativamente estável (81.32\% para 81.72\%), demonstrando que os ganhos em precisão não vieram às custas de perder detecções verdadeiras, mas sim através de melhor discriminação entre células infectadas e não infectadas.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.80\linewidth]{images/results.png}
+\caption{Curvas de perda (train/val) e evolução das métricas ao longo das épocas.}
+\label{fig:results}
+\end{figure}
+
+
+Por fim, a matriz de confusão (Figura~\ref{fig:matriz confusao base}) reforça o bom desempenho do modelo otimizado. Ele identificou corretamente a maior parte dos parasitas, apresentou baixa confusão com WBC e manteve poucos falsos positivos ao adotar um comportamento conservador em detecções incertas. No geral, os resultados evidenciam um equilíbrio adequado entre sensibilidade e especificidade, confirmando a robustez do classificador.
+
+De modo geral, o modelo otimizado demonstra uma performance sólida no primeiro dataset, alcançando métricas robustas de precisão e capacidade de detecção nas classes principais. O mAP@0.5 de 88.31\% e a precisão de 88.72\% evidenciam que o sistema é capaz de identificar e localizar parasitas da malária com confiabilidade considerável. No entanto, a análise da matriz de confusão revela que ainda existem desafios relacionados à taxa de falsos negativos, particularmente em parasitas não detectados (1.814 casos) e na classificação de 2.689 parasitas em categorias incorretas. Esse comportamento sugere que, embora o modelo tenha aprendido padrões morfológicos relevantes, ele ainda apresenta dificuldades em cenários mais ambíguos, como células em estágios iniciais de infecção ou com características visuais atípicas.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.80\linewidth]{images/base-matrix.png}
+\caption{Matriz de confusão do modelo otimizado para o dataset de treino.}
+\label{fig:matriz confusao base}
+\end{figure}
+
+\subsection{Avaliação da Generalização}
+Para avaliar a capacidade de generalização do modelo otimizado, conduzimos testes em um dataset completamente independente, não utilizado em nenhuma fase do treinamento ou validação. Antes de aplicar o modelo, foi necessário realizar transformações nos dados desse segundo dataset para garantir compatibilidade com o formato esperado pelo YOLO. Especificamente, as coordenadas das bounding boxes precisaram ser normalizadas para o intervalo [0, 1], conforme o padrão YOLO, e os rótulos de classe foram remapeados para corresponder exatamente às categorias utilizadas durante o treinamento (Parasite e WBC). Essas transformações asseguraram que eventuais diferenças no desempenho se devessem exclusivamente à capacidade de generalização do modelo, e não a incompatibilidades técnicas no formato dos dados.
+
+Após garantir a compatibilidade, aplicamos o mesmo protocolo de validação utilizado no primeiro dataset, avaliando as principais métricas de detecção: precision, recall, mAP@0.5 e mAP@0.5:0.95, tanto de forma geral quanto discriminadas por classe individual. Essa análise granular permitiu identificar quais categorias de objetos o modelo consegue generalizar adequadamente e em quais apresenta limitações.
+Os resultados obtidos no segundo dataset revelaram uma queda significativa no desempenho geral do modelo:
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lcccc}
+\hline
+\textbf{Class} & \textbf{Precision} & \textbf{Recall} & \textbf{mAP@0.5} & \textbf{mAP@0.5:0.95} \\
+\hline
+All      & 0.498 & 0.569 & 0.423 & 0.124 \\
+Parasite & 0.229 & 0.419 & 0.185 & 0.0535 \\
+WBC      & 0.766 & 0.719 & 0.660 & 0.194 \\
+\hline
+\end{tabular}
+\caption{Métricas de desempenho no dataset de generalização.}
+\label{tab:generalization_metrics}
+\end{table}
+
+
+A análise dos resultados evidencia um comportamento assimétrico entre as classes. Para a classe WBC (glóbulos brancos), o modelo manteve uma performance relativamente robusta, com precisão de 76.6\%, recall de 71.9\% e mAP@0.5 de 66.0\%, métricas apenas ligeiramente inferiores às obtidas no dataset de treinamento. Esse desempenho consistente sugere que as características morfológicas dos glóbulos brancos são suficientemente distintas e invariantes entre diferentes condições de aquisição, permitindo que o modelo generalize adequadamente.
+
+Em contraste, o desempenho na classe Parasite deteriorou drasticamente. A precisão caiu para apenas 22.9\%, o recall para 41.9\%, e o mAP@0.5 para 18.5\%, valores substancialmente inferiores aos 88.72\%, 81.72\% e 88.31\% observados no primeiro dataset, respectivamente. A matriz de confusão (Figura~\ref{fig:confusion_matrix_gen}) confirma esse comportamento problemático, revelando um número alarmante de falsos positivos e parasitas não detectados. O modelo frequentemente classificou estruturas celulares normais ou artefatos como parasitas (elevando falsos positivos), enquanto simultaneamente deixou de detectar muitos parasitas reais (elevando falsos negativos).
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.80\linewidth]{images/confusion_matrix_gen.png}
+\caption{Matriz de confusão do modelo otimizado para o dataset de generalização.}
+\label{fig:confusion_matrix_gen}
+\end{figure}
+
+Essa degradação assimétrica indica que a arquitetura em si não é o problema fundamental. A capacidade do modelo de generalizar adequadamente para glóbulos brancos demonstra que a estrutura do YOLOv8m e o processo de fine-tuning são, em princípio, eficazes. O colapso de desempenho ocorre especificamente para parasitas devido a diferenças substanciais nas características dos datasets e, mais criticamente, à falta de diversidade nos dados de treinamento.
+
+Diversos fatores contribuíram para essa limitação na generalização. O dataset de treinamento apresentava, em média, um número elevado de células por imagem, com múltiplos parasitas frequentemente coexistindo em uma mesma amostra, o que induziu o modelo a desenvolver um viés para detectar múltiplos objetos simultaneamente, assumindo implicitamente alta densidade celular. O segundo dataset, por outro lado, continha amostras com distribuições mais esparsas ou concentrações variáveis de parasitas, levando o modelo a "forçar" detecções em regiões onde não havia parasitas (falsos positivos) ou a ignorar parasitas isolados que não se encaixavam no padrão denso aprendido (falsos negativos). 
+
+Além disso, a malária pode ser causada por diferentes espécies de parasitas, principalmente Plasmodium falciparum e Plasmodium vivax, cada uma apresentando características morfológicas distintas em diferentes estágios do ciclo de vida. Se o dataset de treinamento apresentava predominância de uma espécie ou estágio específico, o modelo pode ter desenvolvido representações especializadas que não generalizam para outras variantes, limitando severamente sua capacidade de reconhecer a ampla gama de manifestações morfológicas possíveis. 
+
+Diferenças nas condições de aquisição microscópica, incluindo iluminação, posicionamento da lâmina, foco e qualidade da coloração Giemsa, também afetam significativamente a aparência visual das células. Embora o dataset de treinamento não tenha seguido protocolos rigidamente padronizados e provavelmente incluísse variações em lâminas, condições de iluminação e posicionamentos microscópicos, essas variações ainda eram limitadas ao escopo de um único conjunto de dados, tornando as representações aprendidas insuficientemente robustas para generalizar para as condições substancialmente diferentes presentes no segundo dataset. Por fim, lâminas microscópicas naturalmente contêm artefatos de coloração, debris celulares e variações de fundo que podem ser confundidos com parasitas. A diversidade limitada desses artefatos no dataset de treinamento impediu que o modelo desenvolvesse robustez para distinguir parasitas reais de ruídos visuais diversos, resultando em alta taxa de falsos positivos no segundo dataset.
